@@ -1,0 +1,5 @@
+libgetstring is a simple library that tries to make strings in C easier.
+It provides a simple, self-made line-parser, FGetString().
+It was created mainly for educational purposes and is not intended for production use.
+
+License: BSD-2-Clause license

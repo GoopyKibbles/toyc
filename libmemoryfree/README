@@ -1,0 +1,5 @@
+libmemoryfree is a small library that helps with memory management in C.
+For each pointer returned by malloc (), register it with MemoryRegister () to have it automatically freed on program exit.
+It also does NULL checks and automatically exits if exitOnFailure is set to true.
+
+License: BSD-2-Clause license
