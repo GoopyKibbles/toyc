@@ -30,8 +30,8 @@
     * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
-# ifndef _GETSTRING_H
-# define _GETSTRING_H 1
+# ifndef GETSTRING_H
+# define GETSTRING_H 1
 
 /*
     Variable type "string", identified as tString (string_t)

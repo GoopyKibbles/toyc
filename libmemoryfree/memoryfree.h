@@ -30,8 +30,8 @@
     * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
-# ifndef _MEMORYFREE_H
-# define _MEMORYFREE_H 1
+# ifndef MEMORYFREE_H
+# define MEMORYFREE_H 1
 
 /*
     Set MemoryFreeVerboseMessages to 1 at compile-time to get more detailed output
