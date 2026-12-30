@@ -41,13 +41,30 @@ typedef tString string_t;
 
 # include <stdio.h>
 /*
-    Read an LF or CRLF terminated line from a given stream, then return the string
+    Read an LF or CRLF terminated line from a given stream, then return the string.
+    When EOF is reached before any character read, NULL is returned.
+    Returned string will be automatically freed on program exit.
 */
 char * FGetString (FILE * stream);
 
 /*
-    Read an LF or CRLF terminated line from stdin, then return the string
+    Read an LF or CRLF terminated line from stdin, then return the string.
+    Returned string will be automatically freed on program exit.
 */
 char * GetString (void);
+
+/*
+    Read a "separator"-separated token from a given stream, then return the token.
+    If separator is NULL, the content of stream is returned.
+    NULL is returned on EOF.
+    Returned token will be automatically freed on program exit.
+*/
+char * FGetToken (FILE * stream, const char * separator);
+
+/*
+    Read a "separator"-separated token from stdin, then return the token.
+    Returned token will be automatically freed on program exit.
+*/
+char * GetToken (const char * separator);
 
 # endif
