@@ -59,7 +59,7 @@ typedef size_t tSize;
 int MemoryRegister (void * candidate, const bool exitOnFailure);
 
 /*
-    Unregister a previously registered pointer.
+    Unregister a previously registered pointer. The requested pointer will no longer be automatically freed on program exit.
 */
 int MemoryUnregister (void * candidate);
 

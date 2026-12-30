@@ -11,8 +11,9 @@ static struct memoryRecord
     void * * Container;
     tSize Size;
     tSize Pointer;
+    bool ReleaseHandlerRegisterStatus;
 }
-memoryRecord = {NULL, 0, 0};
+memoryRecord = {NULL, 0, 0, false};
 
 int MemoryRegister (void * candidate, const bool exitOnFailure)
 {
@@ -33,31 +34,11 @@ int MemoryRegister (void * candidate, const bool exitOnFailure)
         return 1;
     }
 
-    if (! memoryRecord . Container || ! memoryRecord . Size || ! memoryRecord . Pointer)
+    /*
+        MemoryRelease has not been registered with atexit () yet
+    */
+    if (! memoryRecord . ReleaseHandlerRegisterStatus)
     {
-        /*
-            Container unallocated yet, or no size / length recorded
-        */
-        memoryRecord . Size = sizeof (void *);
-        memoryRecord . Container = malloc (memoryRecord . Size);
-        if (! memoryRecord . Container)
-        {
-            if (MemoryFreeVerboseMessages)
-            {
-                fprintf (stderr, "MemoryRegister: failed to initialize memoryRecord\n");
-            }
-
-            if (exitOnFailure)
-            {
-                /*
-                    free () candidate before we exit to avoid memory leaks
-                */
-                free (candidate);
-                exit (kMemoryAllocationError);
-            }
-            return 1;
-        }
-
         /*
             Non-zero return value from atexit (), indicating a failure.
             Could not clean up automatically at program exit, panic to avoid memory leaks.
@@ -80,18 +61,58 @@ int MemoryRegister (void * candidate, const bool exitOnFailure)
             }
             return 1;
         }
+
+        memoryRecord . ReleaseHandlerRegisterStatus = true;
+    }
+
+    if (! memoryRecord . Container && (! memoryRecord . Size || ! memoryRecord . Pointer) )
+    {
+        /*
+            Container not initialized, with no size / length recorded
+        */
+        memoryRecord . Size = sizeof (void *);
+        memoryRecord . Container = malloc (memoryRecord . Size);
+        if (! memoryRecord . Container)
+        {
+            if (MemoryFreeVerboseMessages)
+            {
+                fprintf (stderr, "MemoryRegister: failed to initialize memoryRecord\n");
+            }
+
+            if (exitOnFailure)
+            {
+                /*
+                    free () candidate before we exit to avoid memory leaks
+                */
+                free (candidate);
+                exit (kMemoryAllocationError);
+            }
+            return 1;
+        }
     }
     else
     {
         /*
-            Container already in use
+            Container already set up
         */
 
         /*
-            Do not register the same address twice to avoid double-free
+            If there are slots available, use them instead of growing the record.
+        */
+        void * * availableSlot = NULL;
+        /*
+            Do not register the same address twice to avoid double-free, and fill in available slots in the table
         */
         for (tSize position = 0; position < memoryRecord . Pointer; position ++)
         {
+            /*
+                Slot is unused
+            */
+            if (memoryRecord . Container [position] == NULL)
+            {
+                availableSlot = & memoryRecord . Container [position];
+            }
+
             if (memoryRecord . Container [position] == candidate)
             {
                 if (MemoryFreeVerboseMessages)
@@ -102,32 +123,44 @@ int MemoryRegister (void * candidate, const bool exitOnFailure)
             }
         }
 
-        /*
-            Expand one sizeof (void *) at a time to avoid wasting space
-        */
-        memoryRecord . Size = memoryRecord . Size + sizeof (void *);
-        void * * memoryRecordBuffer = realloc (memoryRecord . Container, memoryRecord . Size);
-
-        if (! memoryRecordBuffer)
+        if (availableSlot)
         {
             /*
-                Could not expand the container, no space for new records
+                Found available slot. Write the record.
             */
-            if (MemoryFreeVerboseMessages)
-            {
-                fprintf (stderr, "MemoryRegister: failed to reallocate memoryRecord\n");
-            }
+            * availableSlot = candidate;
 
-            if (exitOnFailure)
-            {
-                free (candidate);
-                exit (kMemoryAllocationError);
-            }
-            return 1;
+            return 0;
         }
+        else
+        {
+            /*
+                Expand one sizeof (void *) at a time to avoid wasting space
+            */
+            void * * memoryRecordBuffer = realloc (memoryRecord . Container, memoryRecord . Size + sizeof (void *) );
 
-        memoryRecord . Container = memoryRecordBuffer;
-        memoryRecordBuffer = NULL;
+            if (! memoryRecordBuffer)
+            {
+                /*
+                    Could not expand the container, no space for new records
+                */
+                if (MemoryFreeVerboseMessages)
+                {
+                    fprintf (stderr, "MemoryRegister: failed to reallocate memoryRecord\n");
+                }
+
+                if (exitOnFailure)
+                {
+                    free (candidate);
+                    exit (kMemoryAllocationError);
+                }
+                return 1;
+            }
+
+            memoryRecord . Size = memoryRecord . Size + sizeof (void *);
+            memoryRecord . Container = memoryRecordBuffer;
+            memoryRecordBuffer = NULL;
+        }
     }
 
     /*
@@ -145,7 +178,7 @@ int MemoryUnregister (void * candidate)
     {
         if (MemoryFreeVerboseMessages)
         {
-            fprintf (stderr, "MemoryRegister: requested candidate invalid\n");
+            fprintf (stderr, "MemoryUnregister: requested candidate invalid\n");
         }
         return 1;
     }
